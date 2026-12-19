@@ -1,0 +1,6 @@
+{
+  "name": "Lyra",
+  "description": "Real-time synced lyrics for the currently playing song with offline caching, search, AMOLED dark mode, custom font sizes, and a home screen widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
