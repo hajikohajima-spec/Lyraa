@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.edit
 import com.example.MainActivity
 import com.example.R
 import com.example.media.NowPlayingBus
@@ -69,17 +70,17 @@ class LyraLyricsWidgetProvider : AppWidgetProvider() {
         }
 
         fun updateWidgetState(context: Context, state: WidgetLyricState) {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putString(KEY_TITLE, state.title)
-                .putString(KEY_ARTIST, state.artist)
-                .putString(KEY_PREV, state.prevLine)
-                .putString(KEY_CURRENT, state.currentLine)
-                .putString(KEY_ROMANIZED, state.romanizedLine)
-                .putString(KEY_NEXT, state.nextLine)
-                .putBoolean(KEY_LIVE, state.isLive)
-                .putBoolean(KEY_SYNCED, state.isSynced)
-                .putBoolean(KEY_PLAYING, state.isPlaying)
-                .apply()
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+                putString(KEY_TITLE, state.title)
+                putString(KEY_ARTIST, state.artist)
+                putString(KEY_PREV, state.prevLine)
+                putString(KEY_CURRENT, state.currentLine)
+                putString(KEY_ROMANIZED, state.romanizedLine)
+                putString(KEY_NEXT, state.nextLine)
+                putBoolean(KEY_LIVE, state.isLive)
+                putBoolean(KEY_SYNCED, state.isSynced)
+                putBoolean(KEY_PLAYING, state.isPlaying)
+            }
 
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(

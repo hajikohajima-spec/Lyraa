@@ -159,21 +159,25 @@ object Romanizer {
     fun containsNonLatinScript(text: String): Boolean {
         for (ch in text) {
             if (!ch.isLetter()) continue
-            val block = Character.UnicodeBlock.of(ch) ?: continue
-            if (!isLatinBlock(block)) return true
+            if (!isLatinChar(ch)) return true
         }
         return false
     }
 
-    private fun isLatinBlock(block: Character.UnicodeBlock): Boolean {
+    private fun isLatinChar(ch: Char): Boolean {
+        val code = ch.code
+        // Fast API-safe ranges covering Latin Extended-C/D/E (LATIN_EXTENDED_E requires API 34+)
+        if (code in 0x0000..0x024F || code in 0x1E00..0x1EFF ||
+            code in 0x2C60..0x2C7F || code in 0xA720..0xA7FF || code in 0xAB30..0xAB6F
+        ) {
+            return true
+        }
+        val block = Character.UnicodeBlock.of(ch) ?: return false
         return block == Character.UnicodeBlock.BASIC_LATIN ||
             block == Character.UnicodeBlock.LATIN_1_SUPPLEMENT ||
             block == Character.UnicodeBlock.LATIN_EXTENDED_A ||
             block == Character.UnicodeBlock.LATIN_EXTENDED_B ||
-            block == Character.UnicodeBlock.LATIN_EXTENDED_ADDITIONAL ||
-            block == Character.UnicodeBlock.LATIN_EXTENDED_C ||
-            block == Character.UnicodeBlock.LATIN_EXTENDED_D ||
-            block == Character.UnicodeBlock.LATIN_EXTENDED_E
+            block == Character.UnicodeBlock.LATIN_EXTENDED_ADDITIONAL
     }
 
     /**
@@ -269,19 +273,13 @@ object Romanizer {
             }
 
             // 9) Any other non-Latin script (Thai, Bengali, Tamil, Georgian, Armenian, etc.)
-            if (ch.isLetter()) {
-                val block = Character.UnicodeBlock.of(ch)
-                if (block != null && !isLatinBlock(block)) {
-                    val start = i
-                    while (i < input.length) {
-                        val b = Character.UnicodeBlock.of(input[i])
-                        if (input[i].isLetter() && b != null && !isLatinBlock(b)) i++ else break
-                    }
-                    val run = input.substring(start, i)
-                    val translit = transliterateWithIcu(run, preferHan = false)
-                    out.append(translit ?: run)
-                    continue
-                }
+            if (ch.isLetter() && !isLatinChar(ch)) {
+                val start = i
+                while (i < input.length && input[i].isLetter() && !isLatinChar(input[i])) i++
+                val run = input.substring(start, i)
+                val translit = transliterateWithIcu(run, preferHan = false)
+                out.append(translit ?: run)
+                continue
             }
 
             out.append(ch)
@@ -291,6 +289,7 @@ object Romanizer {
     }
 
     private fun transliterateWithIcu(text: String, preferHan: Boolean): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val t = if (preferHan) (icuHanLatin ?: icuAnyLatin) else icuAnyLatin
         if (t == null) return null
         return runCatching { t.transliterate(text).trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
